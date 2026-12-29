@@ -1,0 +1,2 @@
+# Sadece standart kütüphane kullanılır; PyInstaller paketleme için.
+pyinstaller>=6.0

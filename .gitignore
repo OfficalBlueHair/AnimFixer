@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+*.egg
+.dist/
+
+# PyInstaller
+build/
+dist/
+*.spec
+!AnimFixer.spec
+
+# AnimFixer calisma saatinde olusan dosyalar
+app/logs/
+dist/logs/
+*.bak_*
+
+# OS
+.DS_Store
+Thumbs.db
