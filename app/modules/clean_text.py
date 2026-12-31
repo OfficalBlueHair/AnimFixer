@@ -6,6 +6,7 @@ from typing import Optional
 
 from app.modules.base import BaseModule, RepairResult
 from app.utils.fileio import backup, read_bytes, read_text, write_bytes, write_text
+from app.utils.verify import verify_text_file
 
 
 class CleanTextModule(BaseModule):
@@ -51,7 +52,16 @@ class CleanTextModule(BaseModule):
         ops += 1
         result.add("UTF-8 olarak normalize edildi.")
 
-        result.success = True
+        ok, errors = verify_text_file(out_path)
+        result.verified = ok
+        result.verify_errors = errors
+        result.success = ok
         result.output_path = out_path
-        result.message = f"Temizlendi ({ops} işlem). Çıktı: {out_path}"
+        if ok:
+            result.add("Doğrulama: 0 hata (geçerli UTF-8, null bayt yok).")
+            result.message = f"Temizlendi ve doğrulandı: 0 hata. Çıktı: {out_path}"
+        else:
+            for err in errors[:20]:
+                result.add(f"  - {err}")
+            result.message = f"Temizlendi ama {len(errors)} hata kaldı. Çıktı: {out_path}"
         return result

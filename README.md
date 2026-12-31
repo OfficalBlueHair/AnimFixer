@@ -6,13 +6,18 @@ Türk animatörler ve Adobe lisansı olmayan herkes için. Kırık indirmeler, b
 
 ## Özellikler
 
-- **FLA / XFL (Adobe Animate)** — ZIP tabanlı bozuk projeyi onar, içeri XML'yi temizle.
+- **Tanıla (Neden Bozuk?)** — dosyanın neden bozulduğunu raporlar: sıfır-bayt oranı, eksik ZIP merkez dizini/bitiş kaydı, kesik üyeler, CRC hataları, eksik `DOMDocument.xml`, ne yapılması gerektiği.
+- **FLA / XFL (Adobe Animate)** — ZIP tabanlı bozuk projeyi onarır; kesik dosyalarda baştaki üyeleri kurtarır, XML'leri temizler ve **0 hata doğrulaması** (ZIP + tüm XML'ler + zorunlu parçalar) geçmeden "onarıldı" demez.
 - **AEP / AEPX (After Effects)** — null bayt ve encoding temizliği.
-- **ZIP / RAR arşivi kurtarması** — yarım indirilen/bozuk ZIP'ten imza taramayla dosya çıkar (RAR için `unrar` gerekir).
+- **ZIP / RAR arşivi kurtarması** — yarım indirilen/bozuk ZIP'ten yerel başlık (imza) taramasıyla dosya çıkarır; kesik deflate akışlarını kısmen açar (RAR için `unrar` gerekir). Sonuç yine doğrulanır.
 - **Dosya başlığı (magic byte) düzeltici** — yanlış uzantılı dosyanın gerçek türünü bulur (.dat → .png vb.).
-- **Metin tabanlı proje dosyası temizleyici** — null bayt, satır sonu, encoding düzeltmesi.
+- **Metin tabanlı proje dosyası temizleyici** — null bayt, satır sonu, encoding düzeltmesi; doğrulamalı.
 - **Yedek / otomatik kayıt bulucu** — `.bak`, `.auto`, `.tmp` gibi dosyaları bulur.
 - **Çıkış raporu** — tüm işlemler günlüğe ve panele kaydedilir.
+
+### "KURTARILAMAZ" ne demek?
+
+Örn. dosyanın %100'ü `0x00` ise (yarım kalmış indirme, bozuk disk/cloud senkronizasyonu) içerik fiziksel olarak dosyada yoktur; hiçbir araç geri getiremez. Uygulama bunu tüm kanıtlarıyla söyler ve dosyayı yeniden istemenizi önerir. Dosya kısmen kesikse (başı sağlamsa) kurtarılabilen kütüphane/XML parçalarını yeni bir FLA'ya çıkarır ve kalan hataları listeler.
 
 ## Platformlar
 

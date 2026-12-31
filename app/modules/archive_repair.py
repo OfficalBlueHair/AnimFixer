@@ -1,16 +1,20 @@
-"""Bozuk / yarım indirilen ZIP arşivi kurtarma.
+"""Bozuk / yarım indirilen arşiv kurtarma (ZIP; RAR için unrar).
 
-RAR için sistemde 'unrar' varsa desteklenir; yoksa kullanıcıya bilgi verilir.
+ZIP: tanı -> yerel başlık taramasıyla kurtar -> yeni ZIP yaz -> doğrula (0 hata).
+RAR: sistemde 'unrar' varsa çıkarılır; yoksa kullanıcıya bilgi verilir.
 """
 from __future__ import annotations
 
 import os
 import shutil
 import subprocess
-from typing import List, Optional
+from typing import Optional
 
 from app.modules.base import BaseModule, RepairResult
-from app.utils.ziputils import list_zip_members, recover_zip, test_zip_integrity
+from app.utils.diagnose import diagnose_file, format_diagnosis
+from app.utils.fileio import backup
+from app.utils.verify import verify_zip_file
+from app.utils.ziputils import recover_zip
 
 
 class ArchiveModule(BaseModule):
@@ -24,54 +28,76 @@ class ArchiveModule(BaseModule):
             result.message = f"Dosya bulunamadı: {path}"
             return result
 
+        if path.lower().endswith(".rar"):
+            return self._recover_rar(path, out_path, result)
+
+        # --- ZIP ---
+        diag = diagnose_file(path)
+        result.diagnosis = diag
+        for line in format_diagnosis(diag):
+            result.add(line)
+
+        if diag.verdict == "kurtarilamaz":
+            result.success = False
+            result.message = diag.summary
+            return result
+
         if out_path is None:
-            base, ext = os.path.splitext(path)
-            out_path = f"{base}_recovered{ext}"
+            out_path = self._default_output(path, "_recovered")
 
         try:
-            from app.utils.fileio import backup
             backup(path)
             result.add("Yedek oluşturuldu.")
         except Exception as exc:
             result.add(f"Yedek oluşturulamadı: {exc}")
 
-        ops = 0
+        partial = sum(1 for m in diag.members if m.state == "partial")
+        if partial:
+            result.add(f"Not: {partial} üye kesik/yarım kurtarıldı.")
 
-        if path.lower().endswith(".zip"):
-            ops = self._recover_zip(path, out_path, result)
-        else:
-            ops = self._recover_rar(path, out_path, result)
-
-        result.success = ops > 0
-        result.output_path = out_path
-        if result.success:
-            result.message = f"{ops} dosya kurtarıldı. Çıktı: {out_path}"
-        else:
+        recovered = recover_zip(path, out_path)
+        if recovered <= 0:
+            result.success = False
             result.message = "Kurtarılabilir dosya bulunamadı."
+            return result
+
+        ok, errors = verify_zip_file(out_path)
+        result.verified = ok
+        result.verify_errors = errors
+        result.output_path = out_path
+        result.success = ok
+        if ok:
+            result.add(f"Kurtarılan üye: {recovered}. Doğrulama: 0 hata.")
+            result.message = f"{recovered} dosya kurtarıldı, doğrulandı: 0 hata. Çıktı: {out_path}"
+        else:
+            result.add(f"Doğrulama: {len(errors)} hata kaldı:")
+            for err in errors[:20]:
+                result.add(f"  - {err}")
+            result.message = (f"{recovered} dosya kurtarıldı ama {len(errors)} hata kaldı. "
+                              f"Çıktı: {out_path}")
         return result
 
-    def _recover_zip(self, path: str, out_path: str, result: RepairResult) -> int:
-        valid, bad = test_zip_integrity(path)
-        if bad:
-            for b in bad[:10]:
-                result.add(f"Bozuk üye: {b}")
-        recovered = recover_zip(path, out_path)
-        result.add(f"ZIP integrity: {'geçerli' if valid else 'bozuk (kurtarıldı)'}")
-        result.add(f"Kurtarılan üye sayısı: {recovered}")
-        return recovered
+    def _recover_rar(self, path: str, out_path: Optional[str],
+                     result: RepairResult) -> RepairResult:
+        if out_path is None:
+            base, ext = os.path.splitext(path)
+            out_path = f"{base}_recovered{ext}"
 
-    def _recover_rar(self, path: str, out_path: str, result: RepairResult) -> int:
-        # unrar komut satırı aracı dene.
         unrar = shutil.which("unrar")
         if not unrar:
             result.add("RAR desteği için 'unrar' kurulu değil.")
-            result.message = "unrar bulunamadı. Lütfen unrar kurun veya ZIP deneyin."
-            return 0
+            result.message = "unrar bulunamadı. Lütfen unrar kurun veya dosyayı ZIP olarak deneyin."
+            return result
+
+        try:
+            backup(path)
+            result.add("Yedek oluşturuldu.")
+        except Exception as exc:
+            result.add(f"Yedek oluşturulamadı: {exc}")
 
         out_dir = out_path + "_extracted"
         os.makedirs(out_dir, exist_ok=True)
         try:
-            # 'unrar x' bozuk parçaları atlayarak çıkarmaya çalışır (-keep-broken)
             subprocess.run(
                 [unrar, "x", "-kb", path, out_dir],
                 check=False,
@@ -80,12 +106,14 @@ class ArchiveModule(BaseModule):
             )
         except Exception as exc:
             result.add(f"unrar çalıştırılamadı: {exc}")
-            return 0
+            result.message = f"unrar çalıştırılamadı: {exc}"
+            return result
 
-        files = [
-            os.path.join(r, f)
-            for r, _d, fs in os.walk(out_dir)
-            for f in fs
-        ]
+        files = [os.path.join(r, f) for r, _d, fs in os.walk(out_dir) for f in fs]
         result.add(f"RAR'dan çıkarılan dosya: {len(files)}")
-        return len(files)
+        result.success = len(files) > 0
+        result.output_path = out_dir
+        result.verified = len(files) > 0
+        result.message = (f"{len(files)} dosya çıkarıldı: {out_dir}" if files
+                          else "Kurtarılabilir dosya bulunamadı.")
+        return result

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Any, List, Optional
 
 
 @dataclass
@@ -14,6 +14,9 @@ class RepairResult:
     operations: List[str] = field(default_factory=list)
     output_path: Optional[str] = None
     output_bytes: Optional[bytes] = None
+    diagnosis: Optional[Any] = None
+    verified: bool = False
+    verify_errors: List[str] = field(default_factory=list)
 
     def add(self, text: str) -> None:
         self.operations.append(text)

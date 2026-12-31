@@ -34,6 +34,7 @@ _STRINGS = {
         "menu_about": "Hakkında",
         "about": "AnimFixer v{version}\nAçık kaynak animasyon dosyası onarıcı.\nLinux / macOS / Windows",
         "warning_title": "Uyarı",
+        "result_title": "Sonuç",
         "warning_overwrite": "Bu dosyanın üzerine yazmak ister misiniz? Önce bir yedek oluşturulacaktır.",
     },
     "en": {
@@ -68,6 +69,7 @@ _STRINGS = {
         "menu_about": "About",
         "about": "AnimFixer v{version}\nOpen source animation file fixer.\nLinux / macOS / Windows",
         "warning_title": "Warning",
+        "result_title": "Result",
         "warning_overwrite": "Overwrite this file? A backup will be created first.",
     },
 }

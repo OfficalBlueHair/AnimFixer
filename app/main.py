@@ -11,6 +11,7 @@ from app.i18n import t
 from app.modules import (
     BackupFinderModule,
     CleanTextModule,
+    DiagnoseModule,
     FlaModule,
     AepModule,
     ArchiveModule,
@@ -71,6 +72,7 @@ class AnimFixerApp:
         self.notebook.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
 
         self.modules = [
+            DiagnoseModule(),
             FlaModule(),
             AepModule(),
             ArchiveModule(),
@@ -207,14 +209,16 @@ class AnimFixerApp:
         self.log(result.message)
         self.lbl_status.configure(text=result.message)
 
-        if result.success:
+        frame.btn_copy.configure(state="normal")
+        if result.success and result.output_path:
             frame.btn_save.configure(state="normal")
-            frame.btn_copy.configure(state="normal")
-            messagebox.showinfo(t("warning_title", self.lang), t("msg_done", self.lang))
         else:
             frame.btn_save.configure(state="disabled")
-            frame.btn_copy.configure(state="disabled")
-            messagebox.showwarning(t("warning_title", self.lang), result.message)
+        title = t("result_title", self.lang)
+        if result.success:
+            messagebox.showinfo(title, result.message or t("msg_done", self.lang))
+        else:
+            messagebox.showwarning(title, result.message or t("msg_done", self.lang))
 
     def _save_result(self) -> None:
         if not self.last_result or not self.last_result.output_path:
