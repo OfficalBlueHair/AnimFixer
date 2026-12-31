@@ -16,7 +16,7 @@ Türk animatörler ve Adobe lisansı olmayan herkes için. Kırık indirmeler, b
 - **Otomasyon (Proje Koruma)** — izin verdiğinizde arka plan gözcüsü kurulur ve her PC açılışında başlar:
   - Yalnızca **Adobe Animate çalışırken** izlenen klasörleri tarar; Animate kapalıyken 5 saniyede bir sadece süreç kontrolü yapar (tkinter yüklenmez, düşük RAM).
   - Her kayıtta sağlam `.fla`/`.xfl` kopyasını yeniler, **önceki kopyayı siler** (tek yedek).
-  - Dosya bir gün `0x00`/bozuk hâle gelirse son sağlam kopyadan `<ad>_kurtarildi.fla` üretir; uygulama açılışta **"Projeniz kurtarıldı!"** diye konumla birlikte bildirir.
+  - Dosya bir gün `0x00`/bozuk hâle gelirse son sağlam kopyadan `<ad>_KurtarıldıAnimFix.fla` üretir; uygulama açılışta **"Projeniz kurtarıldı!"** diye konumla birlikte bildirir.
   - Kurulu Adobe Animate kopyalarını (sürüm/marka fark etmez) tespit eder; Animate'in kendisine müdahale etmez.
 - **Kolay dosya seçimi** — dosya türü filtreleri, son dosyalar menüsü, XFL klasör seçici, otomatik doğru sekmeye geçiş, çıktı klasörünü açma.
 - **Çıkış raporu** — tüm işlemler günlüğe ve panele kaydedilir.

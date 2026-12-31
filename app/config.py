@@ -6,7 +6,7 @@ import sys
 import tempfile
 
 APP_NAME = "AnimFixer"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 DEFAULT_LANG = "tr"
 
 # Desteklenen dosya uzantıları grupları

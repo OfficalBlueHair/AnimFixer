@@ -6,7 +6,7 @@
   * Her kayıtta (dosya değiştiğinde) sağlamsa son sağlam kopya yenilenir ve
     bir önceki kopya silinir (MAX_SNAPSHOTS = 1).
   * Dosya bir gün 0x00/bozuk hale gelirse son sağlam yedekten
-    "<ad>_kurtarildi.fla" kopyası oluşturulur ve olay kaydedilir.
+    "<ad>_KurtarıldıAnimFix.fla" kopyası oluşturulur ve olay kaydedilir.
   * Uygulama açılışında bekleyen olaylar "Projeniz kurtarıldı!" diye gösterilir.
 """
 from __future__ import annotations
@@ -29,6 +29,7 @@ POLL_SECONDS = 2          # Animate açıkken tarama aralığı (saniye)
 IDLE_POLL_SECONDS = 5     # Animate kapalıyken sadece süreç kontrolü
 MAX_SNAPSHOTS = 1         # her dosya için yalnızca son sağlam kopya tutulur
 WATCH_EXTENSIONS = (".fla", ".xfl")
+RECOVERED_SUFFIX = "_KurtarıldıAnimFix"  # kurtarılan dosya adı: <ad>_KurtarıldıAnimFix.fla
 
 DEFAULT_CONFIG = {"enabled": False, "folders": [], "poll_seconds": POLL_SECONDS,
                   "only_when_animate_runs": True}
@@ -290,12 +291,16 @@ class BackupStore:
 
 
 def restore_copy(original: str, snapshot: str) -> str:
-    """Son sağlam yedeği orijinalin yanına '<ad>_kurtarildi.fla' olarak kopyala."""
+    """Son sağlam yedeği orijinalin yanına '<ad>_KurtarıldıAnimFix.fla' olarak kopyala.
+
+    Aynı adlı kurtarma dosyası zaten varsa üzerine yazmaz (çakışma/veri kaybı
+    olmaması için) '_2', '_3' … ekler.
+    """
     base, ext = os.path.splitext(original)
-    candidate = f"{base}_kurtarildi{ext}"
-    i = 1
+    candidate = f"{base}{RECOVERED_SUFFIX}{ext}"
+    i = 2
     while os.path.exists(candidate):
-        candidate = f"{base}_kurtarildi_{i}{ext}"
+        candidate = f"{base}{RECOVERED_SUFFIX}_{i}{ext}"
         i += 1
     shutil.copy2(snapshot, candidate)
     return candidate
@@ -368,18 +373,20 @@ class Guard:
 
     @staticmethod
     def _already_restored(original: str, snapshot: str) -> bool:
-        """Orijinalin yanında bu yedekle aynı içerikte bir '_kurtarildi' kopyası var mı?"""
+        """Orijinalin yanında bu yedekle aynı içerikte bir kurtarma kopyası var mı?"""
         base, ext = os.path.splitext(original)
         try:
             snap_hash = BackupStore._sha256(snapshot)
         except OSError:
             return False
-        for cand in glob.glob(glob.escape(base) + "_kurtarildi*" + glob.escape(ext)):
-            try:
-                if BackupStore._sha256(cand) == snap_hash:
-                    return True
-            except OSError:
-                continue
+        patterns = (f"{RECOVERED_SUFFIX}*", "_kurtarildi*")
+        for pat in patterns:
+            for cand in glob.glob(glob.escape(base) + pat + glob.escape(ext)):
+                try:
+                    if BackupStore._sha256(cand) == snap_hash:
+                        return True
+                except OSError:
+                    continue
         return False
 
 

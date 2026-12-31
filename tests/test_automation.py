@@ -68,6 +68,8 @@ class AutomationTests(unittest.TestCase):
         ev = events[0]
         self.assertEqual(ev["type"], "recovered")
         self.assertTrue(os.path.isfile(ev["restored"]))
+        self.assertEqual(os.path.basename(ev["restored"]),
+                         "sahne_KurtarıldıAnimFix.fla")
         ok, errors = verify_fla_file(ev["restored"])
         self.assertTrue(ok, errors)
 
@@ -75,6 +77,17 @@ class AutomationTests(unittest.TestCase):
         guard2 = auto.Guard(guard.store)
         guard2.scan([watch])
         self.assertEqual(guard2.scan([watch]), [])
+
+    def test_kurtarma_adi_cakismaz(self):
+        src = os.path.join(self.dir, "proje.fla")
+        snap = os.path.join(self.dir, "snap.fla")
+        make_fla(src)
+        make_fla(snap)
+        first = auto.restore_copy(src, snap)
+        self.assertEqual(os.path.basename(first), "proje_KurtarıldıAnimFix.fla")
+        second = auto.restore_copy(src, snap)
+        self.assertEqual(os.path.basename(second), "proje_KurtarıldıAnimFix_2.fla")
+        self.assertNotEqual(first, second)
 
     def test_olaylar_kaydedilir_ve_okunur(self):
         ev_file = os.path.join(self.dir, "events.json")
